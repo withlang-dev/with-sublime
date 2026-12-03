@@ -1,0 +1,92 @@
+// SYNTAX TEST "Packages/LSP-with/With.sublime-syntax"
+
+// normal comment
+// <- comment.line.double-slash.with
+
+fn main():
+// <- keyword.control.with
+// ^^^ entity.name.function.with
+
+let x: i32 = 42
+// <- keyword.control.with
+//     ^^^ entity.name.type.with
+//           ^^ constant.numeric.with
+
+let s = "hello"
+//      ^ punctuation.definition.string.begin.with
+//       ^^^^^ string.quoted.double.with
+//            ^ punctuation.definition.string.end.with
+
+let bad = "unclosed
+//        ^^^^^^^^^ invalid.illegal.unclosed-string.with
+
+let flag = true
+//         ^^^^ constant.language.with
+
+let opt = None
+//        ^^^^ constant.language.with
+
+/// A doc comment
+// <- comment.line.triple-slash.documentation.with
+
+let r = r"no \n escape"
+//        ^^^^^^^^^^^^ string.quoted.double.raw.with
+
+let r2 = r#"has " inside"#
+//          ^^^^^^^^^^^^ string.quoted.double.raw.with
+
+let m = """line one"""
+//         ^^^^^^^^ string.quoted.triple.with
+
+let c = 'a'
+//      ^^^ constant.character.with
+
+let y = b'X'
+//      ^^^^ constant.character.byte.with
+
+break 'outer
+//    ^^^^^^ entity.name.label.with
+
+let re = /abc[0-9]+/i
+//       ^^^^^^^^^^^^ string.regexp.with
+
+let bad2 = "hello \"world
+//         ^^^^^^^^^^^^^^ invalid.illegal.unclosed-string.with
+
+let ok = "hello \"world"
+//        ^^^^^^ string.quoted.double.with
+
+c_import "time.h"
+// <- keyword.control.with
+
+ephemeral type T
+// <- keyword.control.with
+
+let z = copy x
+//      ^^^^ keyword.control.with
+
+no_suspend fn f:
+// <- keyword.control.with
+
+let v: List[i32] = []
+//     ^^^^ entity.name.type.with
+
+let u: Unit = ()
+//     ^^^^ entity.name.type.with
+
+let w: i128 = 0
+//     ^^^^ entity.name.type.with
+
+let m2: BTreeMap[str, i32] = [:]
+//      ^^^^^^^^ entity.name.type.with
+
+let n = null
+//      ^^^^ constant.language.with
+
+contract Foo
+// <- keyword.declaration.with
+
+if line =~ /pat/g: print(line)
+//         ^ punctuation.definition.string.begin.with
+//          ^^^ string.regexp.with
+//             ^^ punctuation.definition.string.end.with
