@@ -1,0 +1,207 @@
+%YAML 1.2
+---
+name: With
+file_extensions: [with]
+scope: source.with
+
+variables:
+  identifier: '[a-zA-Z_][a-zA-Z0-9_]*'
+  type_name: '[A-Z][a-zA-Z0-9_]*'
+
+contexts:
+  main:
+    - include: comments
+    - include: strings
+    - include: characters
+    - include: regex-literals
+    - include: attributes
+    - include: function-def
+    - include: type-def
+    - include: declaration-words
+    - include: keywords
+    - include: builtins
+    - include: types
+    - include: constants
+    - include: numbers
+    - include: operators
+
+  comments:
+    # /// doc comments are used across lib/std/
+    - match: '///.*$'
+      scope: comment.line.triple-slash.documentation.with
+    - match: '//!.*$'
+      scope: comment.line.documentation.with
+    - match: '//.*$'
+      scope: comment.line.double-slash.with
+
+  strings:
+    # Triple-quoted multiline (spec 29.4) must precede the single-quote rules.
+    - match: '"""'
+      scope: punctuation.definition.string.begin.with
+      push:
+        - meta_scope: string.quoted.triple.with
+        - match: '"""'
+          scope: punctuation.definition.string.end.with
+          pop: true
+        - match: '\\.'
+          scope: constant.character.escape.with
+
+    # Raw strings (spec 29.3): r"...", r#"..."#, r##"..."## ...
+    - match: 'r###"'
+      scope: punctuation.definition.string.begin.with
+      push:
+        - meta_scope: string.quoted.double.raw.with
+        - match: '"###'
+          scope: punctuation.definition.string.end.with
+          pop: true
+    - match: 'r##"'
+      scope: punctuation.definition.string.begin.with
+      push:
+        - meta_scope: string.quoted.double.raw.with
+        - match: '"##'
+          scope: punctuation.definition.string.end.with
+          pop: true
+    - match: 'r#"'
+      scope: punctuation.definition.string.begin.with
+      push:
+        - meta_scope: string.quoted.double.raw.with
+        - match: '"#'
+          scope: punctuation.definition.string.end.with
+          pop: true
+    - match: 'r"'
+      scope: punctuation.definition.string.begin.with
+      push:
+        - meta_scope: string.quoted.double.raw.with
+        - match: '"'
+          scope: punctuation.definition.string.end.with
+          pop: true
+
+    # Unclosed strings -> RED. The (?:[^"\\\n]|\\.)* body consumes escaped
+    # quotes, so `"hello \"world` is caught while `"hello \"world"` is not.
+    - match: 'f"(?:[^"\\\n]|\\.)*\\?$'
+      scope: invalid.illegal.unclosed-string.with
+    - match: '"(?:[^"\\\n]|\\.)*\\?$'
+      scope: invalid.illegal.unclosed-string.with
+
+    # Closed f-string with interpolation
+    - match: 'f"'
+      scope: punctuation.definition.string.begin.with
+      push:
+        - meta_scope: string.quoted.double.interpolated.with
+        - match: '"'
+          scope: punctuation.definition.string.end.with
+          pop: true
+        - match: '\{'
+          scope: punctuation.section.interpolation.begin.with
+          push:
+            - meta_scope: meta.interpolation.with
+            - match: '\}'
+              scope: punctuation.section.interpolation.end.with
+              pop: true
+            - include: main
+        - match: '\\.'
+          scope: constant.character.escape.with
+
+    # Closed regular string
+    - match: '"'
+      scope: punctuation.definition.string.begin.with
+      push:
+        - meta_scope: string.quoted.double.with
+        - match: '"'
+          scope: punctuation.definition.string.end.with
+          pop: true
+        - match: '\\.'
+          scope: constant.character.escape.with
+
+  characters:
+    # Lexer priority per spec 29.5a: byte literal, then closed char, then label.
+    - match: "b'(?:[^'\\\\\n]|\\\\.)'"
+      scope: constant.character.byte.with
+    - match: "'(?:[^'\\\\\n]|\\\\.)'"
+      scope: constant.character.with
+    # A label has no closing quote: 'outer, 'search, 'L0
+    - match: "'({{identifier}})"
+      scope: entity.name.label.with
+
+  regex-literals:
+    # After a match operator the next /.../ is unambiguously a regex.
+    - match: '=~|!~'
+      scope: keyword.operator.match.with
+      push:
+        - match: '\s+'
+        - match: '/'
+          scope: punctuation.definition.string.begin.with
+          set:
+            - meta_scope: string.regexp.with
+            - match: '/[gimsux]*'
+              scope: punctuation.definition.string.end.with
+              pop: true
+            - match: '\\.'
+              scope: constant.character.escape.with
+            - match: '\['
+              push:
+                - match: '\]'
+                  pop: true
+                - match: '\\.'
+                  scope: constant.character.escape.with
+            - match: '$\n?'
+              pop: true
+        - match: '(?=\S)'
+          pop: true
+    # A complete /.../ on one line, not preceded by an operand, is a regex value.
+    - match: '/(?=[^\s/*])(?:[^/\\\n]|\\.)+/[gimsux]*'
+      scope: string.regexp.with
+
+  attributes:
+    - match: '@\[{{identifier}}(\([^)]*\))?\]'
+      scope: meta.attribute.with
+
+  function-def:
+    - match: '\b(fn)\s+({{identifier}})'
+      captures:
+        1: keyword.control.with
+        2: entity.name.function.with
+
+  type-def:
+    - match: '\b(type|enum|trait|union|opaque|error)\s+({{type_name}})'
+      captures:
+        1: keyword.control.with
+        2: entity.name.type.with
+
+  declaration-words:
+    # Contextual declaration words (D236). Only keywords in declaration position.
+    - match: '^\s*(error|contract|convention|resource|domain)\b'
+      captures:
+        1: keyword.declaration.with
+
+  keywords:
+    # Every name below is a keyword in src/Token.with's word -> TokenKind map.
+    - match: \b(fn|let|var|if|else|match|for|in|while|loop|return|break|continue|with|as|mut|type|trait|impl|use|pub|async|await|unsafe|comptime|yield|defer|extern|select|not|and|or|const|it|errdefer|move|enum|asm|goto|copy|do|no_suspend|extend|dyn|module|gen|c_import|ephemeral|where|opaque|union|global)\b
+      scope: keyword.control.with
+
+  builtins:
+    - match: \b(print|eprint|write|ewrite|assert|require|check|panic|todo|unreachable|sizeof|alignof|transmute|nameof)\b
+      scope: support.function.with
+
+  types:
+    # Vec -> List and void -> Unit are retired names and are deliberately absent.
+    - match: \b(i8|i16|i32|i64|i128|u8|u16|u32|u64|u128|f32|f64|bool|str|usize|isize|Unit|Never|CStr|Self|Option|Result|List|HashMap|HashSet|BTreeMap|BTreeSet|Box|Rc|Arc|Mutex|Atomic|Task|Channel|Sender|Receiver)\b
+      scope: entity.name.type.with
+
+  constants:
+    - match: \b(true|false|None|Some|Ok|Err|null)\b
+      scope: constant.language.with
+
+  numbers:
+    - match: '\b0x[0-9a-fA-F_]+\b'
+      scope: constant.numeric.hex.with
+    - match: '\b0b[01_]+\b'
+      scope: constant.numeric.binary.with
+    - match: '\b0o[0-7_]+\b'
+      scope: constant.numeric.octal.with
+    - match: '\b[0-9][0-9_]*(\.[0-9][0-9_]*)?([eE][+-]?[0-9]+)?\b'
+      scope: constant.numeric.with
+
+  operators:
+    - match: '\|>|=>|->|\.\.=|\.\.<|\.\.|\+\+|\?'
+      scope: keyword.operator.with
